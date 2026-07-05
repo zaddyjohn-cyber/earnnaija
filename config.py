@@ -32,7 +32,13 @@ SPIN_PRIZES = [
 
 # --- Quiz Settings ---
 QUIZ_REWARD_PER_CORRECT = 10   # Naira per correct answer
-QUIZ_MAX_SESSIONS_PER_DAY = 3  # Max quiz sessions per day
+
+# --- Subscription ---
+PREMIUM_PRICE           = 1500   # Naira per month
+FREE_QUIZ_SESSIONS      = 1      # Free users: quiz sessions per day
+PREMIUM_QUIZ_SESSIONS   = 3      # Premium users: quiz sessions per day
+FREE_DAILY_CAP          = 500    # Free users: max earnings per day (Naira)
+PREMIUM_DAILY_CAP       = 2500   # Premium users: max earnings per day (Naira)
 
 # Admin credentials (change these!)
 ADMIN_EMAIL    = "admin@earnnaija.com"

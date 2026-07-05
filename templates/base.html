@@ -57,9 +57,15 @@
   <a class="nav-item" href="/referral" data-path="/referral">
     <span class="icon">👥</span><span>Refer</span>
   </a>
+  {% if u and u.is_premium %}
   <a class="nav-item" href="/leaderboard" data-path="/leaderboard">
     <span class="icon">🏆</span><span>Top</span>
   </a>
+  {% else %}
+  <a class="nav-item" href="/upgrade" data-path="/upgrade" style="color:var(--gold)">
+    <span class="icon">👑</span><span>Premium</span>
+  </a>
+  {% endif %}
 </nav>
 {% endif %}
 

@@ -14,7 +14,44 @@
     <div class="card-sm"><div class="label">Pending Withdrawals</div><div class="value text-gold">{{ pending_w }}</div></div>
     <div class="card-sm"><div class="label">Total Paid Out</div><div class="value text-green">₦{{ "{:,.0f}".format(total_paid) }}</div></div>
     <div class="card-sm"><div class="label">Total User Balances</div><div class="value">₦{{ "{:,.0f}".format(total_bal) }}</div></div>
+    <div class="card-sm" style="border-color:#b45309"><div class="label">👑 Premium Members</div><div class="value text-gold">{{ premium_count }}</div></div>
+    <div class="card-sm" style="border-color:#7c3aed"><div class="label">Pending Upgrades</div><div class="value" style="color:#a78bfa">{{ pending_subs|length }}</div></div>
   </div>
+
+  <!-- Pending Subscription Requests -->
+  {% if pending_subs %}
+  <div class="card" style="margin-bottom:20px;border-color:#7c3aed">
+    <h3 class="mb-4" style="color:#a78bfa">👑 Pending Subscription Requests ({{ pending_subs|length }})</h3>
+    <div style="overflow-x:auto">
+      <table class="admin-table">
+        <thead><tr>
+          <th>User</th><th>Duration</th><th>Amount</th><th>Payment Ref</th><th>Requested</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for s in pending_subs %}
+        <tr>
+          <td>{{ s.full_name }}<br><span style="font-size:.72rem;color:var(--muted)">{{ s.email }}</span></td>
+          <td style="font-size:.85rem">{{ s.months }} month{{ 's' if s.months > 1 }}</td>
+          <td class="text-gold fw-bold">₦{{ "{:,.0f}".format(s.amount) }}</td>
+          <td style="font-family:monospace;font-size:.82rem;color:var(--muted)">{{ s.payment_proof or '—' }}</td>
+          <td style="font-size:.75rem;color:var(--muted)">{{ s.created_at[:10] }}</td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <form method="POST" action="/admin/subscription/{{ s.id }}/activate" style="display:inline">
+                <button class="btn btn-gold btn-sm" style="width:auto">Activate 👑</button>
+              </form>
+              <form method="POST" action="/admin/subscription/{{ s.id }}/reject" style="display:inline">
+                <button class="btn btn-danger btn-sm" style="width:auto">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- Pending Withdrawals -->
   <div class="card" style="margin-bottom:20px">
@@ -131,21 +168,34 @@
     <h3 class="mb-4">Recent Users ({{ users|length }})</h3>
     <div style="overflow-x:auto">
       <table class="admin-table">
-        <thead><tr><th>Name</th><th>Phone</th><th>Balance</th><th>Total Earned</th><th>Joined</th><th>Credit</th></tr></thead>
+        <thead><tr><th>Name</th><th>Phone</th><th>Balance</th><th>Tier</th><th>Joined</th><th>Credit / Premium</th></tr></thead>
         <tbody>
         {% for user in users %}
         <tr>
           <td style="font-weight:600;font-size:.85rem">{{ user.full_name }}</td>
           <td style="font-size:.82rem;color:var(--muted)">{{ user.phone }}</td>
           <td class="text-green fw-bold">₦{{ "{:,.0f}".format(user.balance) }}</td>
-          <td style="font-size:.85rem">₦{{ "{:,.0f}".format(user.total_earned) }}</td>
+          <td>
+            {% if user.is_premium %}
+            <span class="badge badge-gold">👑 Premium<br><span style="font-size:.68rem;font-weight:400">until {{ user.premium_expires }}</span></span>
+            {% else %}
+            <span class="badge badge-gray">Free</span>
+            {% endif %}
+          </td>
           <td style="font-size:.72rem;color:var(--muted)">{{ user.created_at[:10] }}</td>
           <td>
-            <form method="POST" action="/admin/credit/{{ user.id }}" style="display:flex;gap:4px">
-              <input type="number" name="amount" placeholder="₦" style="width:70px;padding:4px 6px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.78rem">
-              <input type="text" name="desc" placeholder="Reason" style="width:90px;padding:4px 6px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.78rem">
-              <button class="btn btn-gold btn-sm" style="width:auto;padding:4px 8px;font-size:.75rem">Credit</button>
-            </form>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <form method="POST" action="/admin/credit/{{ user.id }}" style="display:flex;gap:4px">
+                <input type="number" name="amount" placeholder="₦" style="width:60px;padding:4px 6px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.78rem">
+                <input type="text" name="desc" placeholder="Reason" style="width:80px;padding:4px 6px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.78rem">
+                <button class="btn btn-gold btn-sm" style="width:auto;padding:4px 8px;font-size:.75rem">Credit</button>
+              </form>
+              <form method="POST" action="/admin/premium/{{ user.id }}/toggle" style="display:inline">
+                <button class="btn btn-sm" style="width:auto;padding:4px 10px;font-size:.75rem;background:{% if user.is_premium %}#7f1d1d{% else %}#1e1a05{% endif %};color:{% if user.is_premium %}#fca5a5{% else %}var(--gold){% endif %}">
+                  {{ '👑 Revoke' if user.is_premium else '👑 Grant 30d' }}
+                </button>
+              </form>
+            </div>
           </td>
         </tr>
         {% endfor %}

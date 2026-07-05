@@ -4,9 +4,20 @@
 <div class="container" style="padding-top:16px">
 
   <!-- Greeting -->
-  <div style="margin-bottom:16px">
-    <h2>Hi, {{ u.full_name.split()[0] }} 👋</h2>
-    <p style="font-size:.85rem">Keep earning. Withdrawal processes every Friday.</p>
+  <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start">
+    <div>
+      <h2>Hi, {{ u.full_name.split()[0] }} 👋</h2>
+      <p style="font-size:.85rem">Keep earning. Withdrawal processes every Friday.</p>
+    </div>
+    {% if u.is_premium %}
+    <div style="background:linear-gradient(135deg,#92400e,#b45309);border-radius:20px;padding:4px 12px;font-size:.75rem;font-weight:700;color:#fef3c7;white-space:nowrap">
+      👑 Premium
+    </div>
+    {% else %}
+    <a href="{{ url_for('upgrade') }}" style="background:linear-gradient(135deg,#1e293b,#374151);border-radius:20px;padding:4px 12px;font-size:.75rem;font-weight:600;color:var(--gold);white-space:nowrap;text-decoration:none;border:1px solid #374151">
+      Upgrade ↑
+    </a>
+    {% endif %}
   </div>
 
   <!-- Balance cards -->
@@ -49,6 +60,20 @@
     <p style="font-size:.78rem;color:var(--gold);margin-top:8px">Daily cap reached! Come back tomorrow for more earnings.</p>
     {% endif %}
   </div>
+
+  <!-- Premium upgrade CTA for free users -->
+  {% if not u.is_premium %}
+  <a href="{{ url_for('upgrade') }}" style="display:block;text-decoration:none;margin-bottom:16px">
+    <div style="background:linear-gradient(135deg,#1a0a2e,#1e1020);border:1px solid #b45309;border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+      <div style="font-size:1.6rem">👑</div>
+      <div style="flex:1">
+        <div style="font-size:.88rem;font-weight:700;color:var(--gold)">Go Premium — ₦{{ "{:,}".format(premium_price) }}/month</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:2px">3× quiz sessions · ₦{{ "{:,}".format(daily_cap * 5) }} weekly cap · full tasks</div>
+      </div>
+      <div style="color:var(--gold);font-size:1rem">→</div>
+    </div>
+  </a>
+  {% endif %}
 
   <!-- Quick Actions -->
   <h3 class="mb-4">Start Earning Now</h3>

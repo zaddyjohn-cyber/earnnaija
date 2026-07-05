@@ -3,7 +3,7 @@ from flask import (Flask, render_template, request, redirect, url_for,
 from database import get_conn, hash_password, init_db
 from config import *
 import os, secrets, random, requests as req
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 app = Flask(__name__)
@@ -34,7 +34,23 @@ def get_user(uid):
     conn = get_conn(); c = conn.cursor()
     c.execute("SELECT * FROM users WHERE id=?", (uid,))
     u = c.fetchone(); conn.close()
-    return dict(u) if u else None
+    if not u: return None
+    u = dict(u)
+    # Auto-expire premium
+    if u.get("is_premium") and u.get("premium_expires"):
+        expires = date.fromisoformat(u["premium_expires"])
+        if expires < date.today():
+            conn2 = get_conn()
+            conn2.execute("UPDATE users SET is_premium=0 WHERE id=?", (uid,))
+            conn2.commit(); conn2.close()
+            u["is_premium"] = 0
+    return u
+
+def user_daily_cap(u):
+    return PREMIUM_DAILY_CAP if u.get("is_premium") else FREE_DAILY_CAP
+
+def user_quiz_limit(u):
+    return PREMIUM_QUIZ_SESSIONS if u.get("is_premium") else FREE_QUIZ_SESSIONS
 
 def credit_user(uid, amount, description, source="platform", ref=None):
     today = str(date.today())
@@ -42,7 +58,7 @@ def credit_user(uid, amount, description, source="platform", ref=None):
     user = dict(c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone())
 
     daily = user["daily_earned"] if user["daily_date"] == today else 0
-    cap   = DAILY_EARN_CAP
+    cap   = PREMIUM_DAILY_CAP if user.get("is_premium") else FREE_DAILY_CAP
 
     if source not in ("referral", "admin"):
         available = max(0, cap - daily)
@@ -173,7 +189,8 @@ def dashboard():
     conn.close()
     return render_template("dashboard.html", u=u, today_earned=today_earned,
                            recent=recent, referral_count=referral_count,
-                           daily_cap=DAILY_EARN_CAP)
+                           daily_cap=user_daily_cap(u),
+                           premium_price=PREMIUM_PRICE)
 
 @app.route("/earn")
 @login_required
@@ -181,13 +198,18 @@ def earn():
     u = get_user(session["user_id"])
     today = str(date.today())
     can_spin = (u["last_spin"] != today)
-    quiz_sessions_left = QUIZ_MAX_SESSIONS_PER_DAY - (u["quiz_sessions_today"] if u["quiz_date"] == today else 0)
+    max_sessions = user_quiz_limit(u)
+    sessions_used = u["quiz_sessions_today"] if u["quiz_date"] == today else 0
+    quiz_sessions_left = max(0, max_sessions - sessions_used)
     return render_template("earn.html", u=u, can_spin=can_spin,
                            quiz_sessions_left=quiz_sessions_left,
+                           max_quiz_sessions=max_sessions,
                            lootably_key=LOOTABLY_API_KEY,
                            monlix_id=MONLIX_APP_ID,
                            cpx_id=CPX_APP_ID,
-                           spin_prizes=SPIN_PRIZES)
+                           spin_prizes=SPIN_PRIZES,
+                           premium_price=PREMIUM_PRICE,
+                           daily_cap=user_daily_cap(u))
 
 @app.route("/wallet")
 @login_required
@@ -222,13 +244,14 @@ def referral():
 @app.route("/leaderboard")
 @login_required
 def leaderboard():
+    u = get_user(session["user_id"])
     conn = get_conn(); c = conn.cursor()
     c.execute("""SELECT full_name, total_earned, referral_code FROM users
                  WHERE is_admin=0 AND is_active=1
                  ORDER BY total_earned DESC LIMIT 20""")
     leaders = [dict(r) for r in c.fetchall()]
     conn.close()
-    return render_template("leaderboard.html", leaders=leaders,
+    return render_template("leaderboard.html", u=u, leaders=leaders,
                            current_uid=session["user_id"])
 
 # ── API: Spin Wheel ──────────────────────────────────────────────────────────
@@ -264,12 +287,14 @@ def api_quiz_start():
     uid   = session["user_id"]
     today = str(date.today())
     conn  = get_conn(); c = conn.cursor()
-    c.execute("SELECT quiz_sessions_today, quiz_date FROM users WHERE id=?", (uid,))
+    c.execute("SELECT quiz_sessions_today, quiz_date, is_premium FROM users WHERE id=?", (uid,))
     u = dict(c.fetchone())
 
+    max_sessions = PREMIUM_QUIZ_SESSIONS if u.get("is_premium") else FREE_QUIZ_SESSIONS
     sessions = u["quiz_sessions_today"] if u["quiz_date"] == today else 0
-    if sessions >= QUIZ_MAX_SESSIONS_PER_DAY:
-        conn.close(); return jsonify({"error": "No quiz sessions left today"}), 400
+    if sessions >= max_sessions:
+        msg = "Upgrade to Premium for 3 quiz sessions/day" if not u.get("is_premium") else "No quiz sessions left today"
+        conn.close(); return jsonify({"error": msg, "upgrade": not u.get("is_premium")}), 400
 
     conn.execute("UPDATE users SET quiz_sessions_today=CASE WHEN quiz_date=? THEN quiz_sessions_today+1 ELSE 1 END, quiz_date=? WHERE id=?",
                  (today, today, uid))
@@ -414,6 +439,49 @@ def api_feed():
     conn.close()
     return jsonify(rows)
 
+# ── Subscription Routes ──────────────────────────────────────────────────────
+
+@app.route("/upgrade")
+@login_required
+def upgrade():
+    u = get_user(session["user_id"])
+    conn = get_conn(); c = conn.cursor()
+    c.execute("SELECT * FROM subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 1", (u["id"],))
+    latest_sub = c.fetchone()
+    if latest_sub: latest_sub = dict(latest_sub)
+    conn.close()
+    return render_template("upgrade.html", u=u, latest_sub=latest_sub,
+                           premium_price=PREMIUM_PRICE,
+                           free_quiz=FREE_QUIZ_SESSIONS,
+                           premium_quiz=PREMIUM_QUIZ_SESSIONS,
+                           free_cap=FREE_DAILY_CAP,
+                           premium_cap=PREMIUM_DAILY_CAP)
+
+@app.route("/api/subscription/request", methods=["POST"])
+@login_required
+def api_sub_request():
+    uid   = session["user_id"]
+    data  = request.json or {}
+    months = int(data.get("months", 1))
+    proof  = data.get("payment_proof", "").strip()  # user pastes transaction reference
+
+    if months < 1 or months > 12:
+        return jsonify({"error": "Invalid duration"}), 400
+
+    amount = PREMIUM_PRICE * months
+    conn = get_conn(); c = conn.cursor()
+
+    # Check for existing pending request
+    c.execute("SELECT id FROM subscriptions WHERE user_id=? AND status='pending'", (uid,))
+    if c.fetchone():
+        conn.close()
+        return jsonify({"error": "You already have a pending subscription request. Wait for admin approval."}), 400
+
+    c.execute("""INSERT INTO subscriptions (user_id, months, amount, status, payment_proof)
+                 VALUES (?,?,?,?,?)""", (uid, months, amount, "pending", proof))
+    conn.commit(); conn.close()
+    return jsonify({"ok": True, "message": f"Subscription request submitted! Admin will activate within 24 hours after payment of ₦{amount:,} is confirmed."})
+
 # ── Admin Routes ─────────────────────────────────────────────────────────────
 
 @app.route("/admin")
@@ -432,10 +500,15 @@ def admin_dash():
     users = [dict(r) for r in c.fetchall()]
     c.execute("SELECT * FROM manual_tasks ORDER BY created_at DESC")
     tasks = [dict(r) for r in c.fetchall()]
+    c.execute("SELECT COUNT(*) FROM users WHERE is_premium=1 AND is_admin=0"); premium_count = c.fetchone()[0]
+    c.execute("""SELECT s.*, u.full_name, u.email FROM subscriptions s JOIN users u ON s.user_id=u.id
+                 WHERE s.status='pending' ORDER BY s.created_at ASC""")
+    pending_subs = [dict(r) for r in c.fetchall()]
     conn.close()
     return render_template("admin.html", total_users=total_users, pending_w=pending_w,
                            total_paid=total_paid, total_bal=total_bal,
-                           pending=pending, users=users, tasks=tasks)
+                           pending=pending, users=users, tasks=tasks,
+                           premium_count=premium_count, pending_subs=pending_subs)
 
 @app.route("/admin/withdrawal/<int:wid>/<action>", methods=["POST"])
 @login_required
@@ -489,6 +562,60 @@ def admin_credit(uid):
     if amount > 0:
         credit_user(uid, amount, desc, "admin")
         flash(f"Credited ₦{amount:,.0f} to user.", "success")
+    return redirect(url_for("admin_dash"))
+
+@app.route("/admin/subscription/<int:sid>/<action>", methods=["POST"])
+@login_required
+@admin_required
+def admin_subscription(sid, action):
+    conn = get_conn(); c = conn.cursor()
+    c.execute("SELECT * FROM subscriptions WHERE id=?", (sid,))
+    sub = c.fetchone()
+    if not sub:
+        conn.close(); flash("Subscription not found.", "error"); return redirect(url_for("admin_dash"))
+    sub = dict(sub)
+
+    if action == "activate" and sub["status"] == "pending":
+        months = sub["months"]
+        uid = sub["user_id"]
+        # Calculate expiry from today (or extend existing)
+        c.execute("SELECT premium_expires, is_premium FROM users WHERE id=?", (uid,))
+        u = dict(c.fetchone())
+        base = date.today()
+        if u.get("is_premium") and u.get("premium_expires"):
+            try:
+                existing = date.fromisoformat(u["premium_expires"])
+                if existing > base: base = existing
+            except: pass
+        expires = base + timedelta(days=30 * months)
+        conn.execute("UPDATE users SET is_premium=1, premium_expires=? WHERE id=?", (str(expires), uid))
+        conn.execute("UPDATE subscriptions SET status='active', activated_by=?, expires_at=?, activated_at=CURRENT_TIMESTAMP WHERE id=?",
+                     (ADMIN_EMAIL, str(expires), sid))
+        conn.commit()
+        flash(f"Premium activated for user until {expires}.", "success")
+
+    elif action == "reject" and sub["status"] == "pending":
+        conn.execute("UPDATE subscriptions SET status='rejected' WHERE id=?", (sid,))
+        conn.commit()
+        flash("Subscription request rejected.", "info")
+
+    conn.close()
+    return redirect(url_for("admin_dash"))
+
+@app.route("/admin/premium/<int:uid>/toggle", methods=["POST"])
+@login_required
+@admin_required
+def admin_toggle_premium(uid):
+    conn = get_conn(); c = conn.cursor()
+    c.execute("SELECT is_premium FROM users WHERE id=?", (uid,))
+    u = c.fetchone()
+    if u:
+        new_status = 0 if u[0] else 1
+        expires = str(date.today() + timedelta(days=30)) if new_status else None
+        conn.execute("UPDATE users SET is_premium=?, premium_expires=? WHERE id=?", (new_status, expires, uid))
+        conn.commit()
+        flash(f"User premium {'enabled' if new_status else 'disabled'}.", "success")
+    conn.close()
     return redirect(url_for("admin_dash"))
 
 if __name__ == "__main__":

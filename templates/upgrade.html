@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Go Premium — EarnNaija{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:16px;padding-bottom:100px">
+
+  {% if u.is_premium %}
+  <!-- Already Premium -->
+  <div class="card" style="text-align:center;background:linear-gradient(135deg,#1a0a2e,#111827);border-color:var(--gold)">
+    <div style="font-size:2rem">👑</div>
+    <div style="font-size:1.3rem;font-weight:700;color:var(--gold);margin:8px 0">You're Premium!</div>
+    <div style="font-size:.85rem;color:var(--muted)">Active until <strong style="color:var(--gold)">{{ u.premium_expires }}</strong></div>
+    <a href="{{ url_for('earn') }}" class="btn" style="margin-top:16px;display:inline-block">Go Earn ➜</a>
+  </div>
+  {% else %}
+
+  <!-- Hero -->
+  <div class="card" style="text-align:center;background:linear-gradient(135deg,#1a0a2e,#111827);border-color:var(--gold);margin-bottom:16px">
+    <div style="font-size:2rem">👑</div>
+    <div style="font-size:1.4rem;font-weight:800;color:var(--gold);margin:8px 0">EarnNaija Premium</div>
+    <div style="font-size:.85rem;color:var(--muted)">Unlock full earnings — ₦{{ "{:,}".format(premium_price) }}/month</div>
+  </div>
+
+  <!-- Comparison -->
+  <div class="card" style="margin-bottom:16px;padding:0;overflow:hidden">
+    <table style="width:100%;border-collapse:collapse;font-size:.83rem">
+      <thead>
+        <tr style="background:#1a2236">
+          <th style="padding:12px 14px;text-align:left;color:var(--muted)">Feature</th>
+          <th style="padding:12px 10px;text-align:center;color:var(--muted)">Free</th>
+          <th style="padding:12px 10px;text-align:center;color:var(--gold)">👑 Premium</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-top:1px solid #1e293b">
+          <td style="padding:11px 14px;color:var(--light)">Daily spin wheel</td>
+          <td style="padding:11px 10px;text-align:center;color:#6b7280">1×/day</td>
+          <td style="padding:11px 10px;text-align:center;color:var(--gold)">1×/day ✓</td>
+        </tr>
+        <tr style="border-top:1px solid #1e293b;background:#0d1626">
+          <td style="padding:11px 14px;color:var(--light)">Quiz sessions/day</td>
+          <td style="padding:11px 10px;text-align:center;color:#6b7280">{{ free_quiz }}×</td>
+          <td style="padding:11px 10px;text-align:center;color:var(--gold)">{{ premium_quiz }}× ✓</td>
+        </tr>
+        <tr style="border-top:1px solid #1e293b">
+          <td style="padding:11px 14px;color:var(--light)">Daily earn cap</td>
+          <td style="padding:11px 10px;text-align:center;color:#6b7280">₦{{ "{:,}".format(free_cap) }}</td>
+          <td style="padding:11px 10px;text-align:center;color:var(--gold)">₦{{ "{:,}".format(premium_cap) }} ✓</td>
+        </tr>
+        <tr style="border-top:1px solid #1e293b;background:#0d1626">
+          <td style="padding:11px 14px;color:var(--light)">Offerwall tasks</td>
+          <td style="padding:11px 10px;text-align:center;color:#6b7280">Limited</td>
+          <td style="padding:11px 10px;text-align:center;color:var(--gold)">Full access ✓</td>
+        </tr>
+        <tr style="border-top:1px solid #1e293b">
+          <td style="padding:11px 14px;color:var(--light)">Priority support</td>
+          <td style="padding:11px 10px;text-align:center;color:#6b7280">✗</td>
+          <td style="padding:11px 10px;text-align:center;color:var(--gold)">✓</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Payment form -->
+  {% if latest_sub and latest_sub.status == 'pending' %}
+  <div class="card" style="border-color:#f59e0b;background:#1a1200;margin-bottom:16px">
+    <div style="font-size:.85rem;color:var(--gold);font-weight:600">⏳ Request Pending</div>
+    <div style="font-size:.78rem;color:var(--muted);margin-top:6px">Your ₦{{ "{:,}".format(latest_sub.amount|int) }} payment request is awaiting admin confirmation. You'll be activated within 24 hours.</div>
+  </div>
+  {% else %}
+  <div class="card" style="margin-bottom:16px">
+    <div style="font-size:1rem;font-weight:700;color:var(--light);margin-bottom:14px">How to Upgrade</div>
+
+    <div style="font-size:.82rem;color:var(--muted);margin-bottom:12px;line-height:1.6">
+      1. Send payment to our account below<br>
+      2. Enter your transaction reference below<br>
+      3. Admin activates your account within <strong style="color:var(--light)">24 hours</strong>
+    </div>
+
+    <div style="background:#0a1628;border-radius:10px;padding:14px;margin-bottom:16px;border:1px solid #1e293b">
+      <div style="font-size:.7rem;color:var(--muted);margin-bottom:6px">PAYMENT DETAILS</div>
+      <div style="font-size:.88rem;color:var(--light);line-height:1.8">
+        <strong>Bank:</strong> Opay / GTBank<br>
+        <strong>Account Name:</strong> EarnNaija Payments<br>
+        <strong>Account Number:</strong> <span style="color:var(--gold);font-weight:700">0000000000</span><br>
+        <strong>Amount:</strong> ₦{{ "{:,}".format(premium_price) }}/month
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label style="font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px">Duration</label>
+      <select id="sub-months" style="width:100%;padding:10px;background:#1e293b;border:1px solid #374151;border-radius:8px;color:var(--light);font-size:.88rem">
+        <option value="1">1 Month — ₦{{ "{:,}".format(premium_price) }}</option>
+        <option value="3">3 Months — ₦{{ "{:,}".format(premium_price * 3) }}</option>
+        <option value="6">6 Months — ₦{{ "{:,}".format(premium_price * 6) }}</option>
+        <option value="12">12 Months — ₦{{ "{:,}".format(premium_price * 12) }} (best value!)</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <label style="font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px">Transaction Reference (from your bank app)</label>
+      <input id="sub-proof" type="text" placeholder="e.g. FT23456ABCDE"
+        style="width:100%;padding:10px;background:#1e293b;border:1px solid #374151;border-radius:8px;color:var(--light);font-size:.88rem;box-sizing:border-box">
+    </div>
+
+    <button onclick="submitSubscription()" class="btn" style="width:100%;background:linear-gradient(135deg,#b45309,#d97706);border:none;font-weight:700">
+      👑 Submit Upgrade Request
+    </button>
+    <div id="sub-msg" style="margin-top:10px;font-size:.78rem;text-align:center"></div>
+  </div>
+  {% endif %}
+
+  {% endif %}
+
+  <!-- FAQ -->
+  <div class="card" style="margin-bottom:16px">
+    <div style="font-size:.95rem;font-weight:700;color:var(--light);margin-bottom:12px">FAQ</div>
+    <div style="font-size:.8rem;color:var(--muted);line-height:1.8">
+      <strong style="color:var(--light)">When will I be activated?</strong><br>
+      Within 24 hours of payment. Usually within 1-2 hours during business hours.<br><br>
+      <strong style="color:var(--light)">What if I want a refund?</strong><br>
+      Contact support within 24 hours if not satisfied. No partial refunds after 24h.<br><br>
+      <strong style="color:var(--light)">How much can I earn as Premium?</strong><br>
+      Up to ₦{{ "{:,}".format(premium_cap) }}/day × 7 days = ₦{{ "{:,}".format(premium_cap * 7) }}/week. Premium pays for itself in days.
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function submitSubscription() {
+  const months = parseInt(document.getElementById('sub-months').value);
+  const proof  = document.getElementById('sub-proof').value.trim();
+  const msg    = document.getElementById('sub-msg');
+
+  if (!proof) { msg.style.color='#ef4444'; msg.textContent='Please enter your transaction reference.'; return; }
+
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Submitting...';
+
+  try {
+    const res = await fetch('/api/subscription/request', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ months, payment_proof: proof })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      msg.style.color = '#22c55e';
+      msg.textContent = data.message;
+      btn.textContent = 'Request Submitted!';
+      setTimeout(() => location.reload(), 2000);
+    } else {
+      msg.style.color = '#ef4444';
+      msg.textContent = data.error || 'Error submitting request';
+      btn.disabled = false; btn.textContent = '👑 Submit Upgrade Request';
+    }
+  } catch(e) {
+    msg.style.color = '#ef4444'; msg.textContent = 'Network error. Try again.';
+    btn.disabled = false; btn.textContent = '👑 Submit Upgrade Request';
+  }
+}
+</script>
+{% endblock %}

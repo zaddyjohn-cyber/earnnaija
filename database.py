@@ -31,6 +31,8 @@ def init_db():
         account_number TEXT, account_name TEXT,
         is_admin INTEGER DEFAULT 0,
         is_active INTEGER DEFAULT 1,
+        is_premium INTEGER DEFAULT 0,
+        premium_expires DATE,
         last_spin DATE,
         quiz_sessions_today INTEGER DEFAULT 0,
         quiz_date DATE,
@@ -103,11 +105,33 @@ def init_db():
         FOREIGN KEY(user_id) REFERENCES users(id),
         FOREIGN KEY(task_id) REFERENCES manual_tasks(id)
     );
+
+    CREATE TABLE IF NOT EXISTS subscriptions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        months INTEGER DEFAULT 1,
+        amount REAL NOT NULL,
+        status TEXT DEFAULT 'pending',
+        payment_proof TEXT,
+        activated_by TEXT,
+        expires_at DATE,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        activated_at DATETIME,
+        FOREIGN KEY(user_id) REFERENCES users(id)
+    );
     """)
     conn.commit()
+    _migrate(c, conn)
     _seed_quiz(c, conn)
     _seed_admin(c, conn)
     conn.close()
+
+def _migrate(c, conn):
+    existing = {row[1] for row in c.execute("PRAGMA table_info(users)")}
+    for col, defn in [("is_premium", "INTEGER DEFAULT 0"), ("premium_expires", "DATE")]:
+        if col not in existing:
+            c.execute(f"ALTER TABLE users ADD COLUMN {col} {defn}")
+    conn.commit()
 
 def _seed_admin(c, conn):
     import secrets as s
