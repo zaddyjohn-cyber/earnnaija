@@ -361,16 +361,8 @@ def api_verify_account():
     bank_code = data.get("bank_code","")
     if not (account_number and bank_code):
         return jsonify({"error": "Account number and bank required"}), 400
-    try:
-        r = req.get("https://api.paystack.co/bank/resolve",
-                    params={"account_number": account_number, "bank_code": bank_code},
-                    headers={"Authorization": f"Bearer {PAYSTACK_SECRET_KEY}"}, timeout=10)
-        d = r.json()
-        if d.get("status"):
-            return jsonify({"account_name": d["data"]["account_name"]})
-        return jsonify({"error": "Account not found"}), 404
-    except Exception:
-        return jsonify({"error": "Verification failed, enter account name manually"}), 500
+    # TEST MODE: verification disabled — user enters account name manually
+    return jsonify({"error": "Auto-verify not active in test mode. Enter your account name manually."}), 503
 
 # ── API: Offerwall Postbacks ─────────────────────────────────────────────────
 
@@ -454,23 +446,12 @@ def admin_withdrawal(wid, action):
     w = dict(c.fetchone())
 
     if action == "approve" and w["status"] == "pending":
-        # Paystack transfer
-        try:
-            # Create recipient
-            rr = req.post("https://api.paystack.co/transferrecipient",
-                json={"type":"nuban","name":w["account_name"],"account_number":w["account_number"],"bank_code":w["bank_code"],"currency":"NGN"},
-                headers={"Authorization":f"Bearer {PAYSTACK_SECRET_KEY}"},timeout=15)
-            rec_code = rr.json()["data"]["recipient_code"]
-            # Transfer
-            tr = req.post("https://api.paystack.co/transfer",
-                json={"source":"balance","amount":int(w["amount"]*100),"recipient":rec_code,"reason":"EarnNaija withdrawal"},
-                headers={"Authorization":f"Bearer {PAYSTACK_SECRET_KEY}"},timeout=15)
-            ref = tr.json().get("data",{}).get("reference","")
-            conn.execute("UPDATE withdrawals SET status='paid',paystack_ref=?,processed_at=CURRENT_TIMESTAMP WHERE id=?", (ref, wid))
-        except Exception as e:
-            conn.execute("UPDATE withdrawals SET status='paid',processed_at=CURRENT_TIMESTAMP WHERE id=?", (wid,))
+        # TEST MODE: marks as paid without Paystack transfer
+        # When going live, replace this block with real Paystack transfer API calls
+        ref = f"TEST-{secrets.token_hex(6).upper()}"
+        conn.execute("UPDATE withdrawals SET status='paid',paystack_ref=?,processed_at=CURRENT_TIMESTAMP WHERE id=?", (ref, wid))
         conn.commit()
-        flash(f"Withdrawal ₦{w['amount']:,.0f} approved and sent.", "success")
+        flash(f"[TEST MODE] Withdrawal ₦{w['amount']:,.0f} marked as paid (no real transfer).", "success")
 
     elif action == "reject" and w["status"] == "pending":
         # Refund user
