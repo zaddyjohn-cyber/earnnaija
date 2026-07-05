@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Refer & Earn — EarnNaija{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:16px">
+
+  <h2 class="mb-2">Refer & Earn Forever</h2>
+  <p style="margin-bottom:20px">Share your link. Earn <strong class="text-green">{{ referral_percent }}%</strong> of everything they earn — for life, automatically.</p>
+
+  <!-- Stats -->
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card-sm">
+      <div class="label">People Referred</div>
+      <div class="value">{{ referrals|length }}</div>
+    </div>
+    <div class="card-sm">
+      <div class="label">Total Commission</div>
+      <div class="value text-gold">₦{{ "{:,.0f}".format(total_commission) }}</div>
+    </div>
+  </div>
+
+  <!-- Referral link -->
+  <div class="card">
+    <h3 class="mb-2">Your Referral Link</h3>
+    <div class="ref-box mb-4">
+      <span class="ref-link" id="ref-link">{{ request.host_url }}register?ref={{ u.referral_code }}</span>
+      <button class="copy-btn" onclick="copyText(document.getElementById('ref-link').textContent)">Copy</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <a href="https://wa.me/?text={{ ('Join EarnNaija and earn real Naira daily from your phone! I have already made money on it. Join free here: ' + request.host_url + 'register?ref=' + u.referral_code)|urlencode }}"
+         target="_blank" class="btn btn-green">📱 Share on WhatsApp</a>
+      <a href="https://twitter.com/intent/tweet?text={{ ('I am making real money on EarnNaija - daily spin wheel, quizzes and tasks that pay to my bank. Join free: ' + request.host_url + 'register?ref=' + u.referral_code)|urlencode }}"
+         target="_blank" class="btn btn-outline">🐦 Share on Twitter/X</a>
+      <button class="btn btn-outline" onclick="copyText(document.getElementById('ref-link').textContent)">📋 Copy Link</button>
+    </div>
+  </div>
+
+  <!-- How referral works -->
+  <div class="card">
+    <h3 class="mb-4">How It Works</h3>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          <h4>Share Your Link</h4>
+          <p>Send your referral link to friends, family, or post it on social media.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <h4>They Join & Earn</h4>
+          <p>When they sign up and complete tasks, their earnings are tracked.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <h4>You Earn {{ referral_percent }}% Forever</h4>
+          <p>Every time they earn, you automatically get {{ referral_percent }}% added to your wallet. No limit.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="safe-note" style="margin-top:16px">
+      <span>💡</span>
+      <span>If you refer 20 active users who each earn ₦1,000/day, you earn ₦2,000/day just from commissions — without doing any tasks yourself.</span>
+    </div>
+  </div>
+
+  <!-- Referred users list -->
+  <h3 class="mb-4" style="margin-top:4px">Your Referrals ({{ referrals|length }})</h3>
+  {% if referrals %}
+  <div class="card" style="padding:0 18px">
+    {% for r in referrals %}
+    <div class="referral-row">
+      <div>
+        <div style="font-weight:600;font-size:.9rem">{{ r.full_name }}</div>
+        <div style="font-size:.75rem;color:var(--muted)">Joined {{ r.created_at[:10] }}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:.85rem;color:var(--green);font-weight:700">₦{{ "{:,.0f}".format(r.total_earned) }} earned</div>
+        <div style="font-size:.72rem;color:var(--muted)">Your cut: ₦{{ "{:,.0f}".format(r.total_earned * referral_percent / 100) }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    No referrals yet. Share your link and start earning commissions!
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

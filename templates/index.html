@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}EarnNaija — Earn Real Naira Daily{% endblock %}
+{% block content %}
+
+<!-- Hero -->
+<div class="hero">
+  <div class="container">
+    <h1>Earn Real <span>Naira</span><br>With Your Phone</h1>
+    <p>Complete tasks, play quizzes, spin the wheel and withdraw to your bank every Friday. 100% free to join.</p>
+    <a href="/register" class="btn btn-green" style="max-width:280px;margin:0 auto 16px">
+      Start Earning Free →
+    </a>
+    <a href="/login" style="display:block;color:var(--muted);font-size:.85rem">Already have an account? Login</a>
+
+    <div class="stats">
+      <div>
+        <div class="stat-val">{{ "{:,}".format(members) }}+</div>
+        <div class="stat-lbl">Members</div>
+      </div>
+      <div>
+        <div class="stat-val">₦{{ "{:,.0f}".format(paid) }}</div>
+        <div class="stat-lbl">Total Paid Out</div>
+      </div>
+      <div>
+        <div class="stat-val">Weekly</div>
+        <div class="stat-lbl">Withdrawals</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Live withdrawal feed -->
+  <div class="section">
+    <h3 class="mb-4" style="display:flex;align-items:center;gap:8px">
+      <span class="feed-dot" style="display:inline-block"></span> Live Withdrawals
+    </h3>
+    <div class="feed-ticker" id="live-feed">
+      <div class="feed-item"><span class="feed-dot"></span><span>Loading...</span></div>
+    </div>
+  </div>
+
+  <!-- How to earn -->
+  <div class="section">
+    <h2 class="mb-4">Ways to Earn</h2>
+
+    <div class="earn-card">
+      <span class="emoji">🎰</span>
+      <h3>Daily Spin Wheel</h3>
+      <p>Spin once every day. Win between ₦10 and ₦500 instantly.</p>
+      <div class="reward">Up to ₦500/day</div>
+    </div>
+
+    <div class="earn-card">
+      <span class="emoji">🧠</span>
+      <h3>Quiz & Trivia</h3>
+      <p>Answer questions on sports, tech, entertainment and more. ₦10 per correct answer.</p>
+      <div class="reward">Up to ₦150/day</div>
+    </div>
+
+    <div class="earn-card">
+      <span class="emoji">📋</span>
+      <h3>Tasks & Offers</h3>
+      <p>Install apps, complete surveys, watch videos. New tasks added daily from our partner networks.</p>
+      <div class="reward">₦50 – ₦500 per task</div>
+    </div>
+
+    <div class="earn-card">
+      <span class="emoji">👥</span>
+      <h3>Refer & Earn Forever</h3>
+      <p>Share your referral link. Earn 10% of everything your referrals earn — for life.</p>
+      <div class="reward">10% lifetime commission</div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div class="section">
+    <h2 class="mb-4">How It Works</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          <h4>Create Free Account</h4>
+          <p>Sign up with your phone number. Takes 30 seconds. Get ₦100 welcome bonus instantly.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <h4>Complete Tasks Daily</h4>
+          <p>Spin the wheel, take quizzes, complete offers. Earnings go straight to your wallet.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <h4>Withdraw Every Friday</h4>
+          <p>Request your withdrawal anytime. We process every Friday directly to your Nigerian bank account.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Safety note -->
+  <div class="safe-note mb-4">
+    <span>🔒</span>
+    <span>EarnNaija never asks for your BVN, banking passwords, or OTP. All tasks are safe — no apps access your contacts, camera, or personal data without your permission.</span>
+  </div>
+
+  <div class="section" style="text-align:center;padding-bottom:40px">
+    <h2 class="mb-4">Ready to Start?</h2>
+    <a href="/register" class="btn btn-green" style="max-width:280px;margin:0 auto">
+      Join EarnNaija Free →
+    </a>
+    <p style="margin-top:12px;font-size:.8rem">No subscription fee. No hidden charges. Just earn.</p>
+  </div>
+
+</div>
+{% endblock %}

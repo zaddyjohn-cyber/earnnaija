@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#080e1a">
+<title>{% block title %}EarnNaija{% endblock %} — Earn Daily With Your Phone</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta name="description" content="EarnNaija - Complete tasks, play quizzes, spin the wheel and earn real Naira daily. Withdraw to your bank every week.">
+</head>
+<body>
+
+{% if session.user_id %}
+<!-- Logged-in navbar -->
+<nav class="navbar">
+  <span class="logo">Earn<span>Naija</span></span>
+  <span class="nav-balance" data-balance="{{ u.balance if u else 0 }}">
+    ₦{{ "{:,.0f}".format(u.balance if u else 0) }}
+  </span>
+</nav>
+{% else %}
+<!-- Public navbar -->
+<nav class="navbar">
+  <span class="logo">Earn<span>Naija</span></span>
+  <div style="display:flex;gap:8px">
+    <a href="/login" class="btn btn-outline btn-sm" style="width:auto">Login</a>
+    <a href="/register" class="btn btn-green btn-sm" style="width:auto">Join Free</a>
+  </div>
+</nav>
+{% endif %}
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container" style="margin-top:10px">
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+{% if session.user_id and not session.is_admin %}
+<!-- Bottom navigation -->
+<nav class="bottom-nav">
+  <a class="nav-item" href="/dashboard" data-path="/dashboard">
+    <span class="icon">🏠</span><span>Home</span>
+  </a>
+  <a class="nav-item" href="/earn" data-path="/earn">
+    <span class="icon">⚡</span><span>Earn</span>
+  </a>
+  <a class="nav-item" href="/wallet" data-path="/wallet">
+    <span class="icon">💰</span><span>Wallet</span>
+  </a>
+  <a class="nav-item" href="/referral" data-path="/referral">
+    <span class="icon">👥</span><span>Refer</span>
+  </a>
+  <a class="nav-item" href="/leaderboard" data-path="/leaderboard">
+    <span class="icon">🏆</span><span>Top</span>
+  </a>
+</nav>
+{% endif %}
+
+<script>
+const SPIN_PRIZES = {{ spin_prizes|tojson if spin_prizes is defined else '[]' }};
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — EarnNaija{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:16px">
+
+  <!-- Greeting -->
+  <div style="margin-bottom:16px">
+    <h2>Hi, {{ u.full_name.split()[0] }} 👋</h2>
+    <p style="font-size:.85rem">Keep earning. Withdrawal processes every Friday.</p>
+  </div>
+
+  <!-- Balance cards -->
+  <div class="grid-2" style="margin-bottom:16px">
+    <div class="card-sm">
+      <div class="label">Total Balance</div>
+      <div class="value">₦{{ "{:,.0f}".format(u.balance) }}</div>
+      <div class="label">Available to withdraw</div>
+    </div>
+    <div class="card-sm">
+      <div class="label">Today's Earnings</div>
+      <div class="value text-gold">₦{{ "{:,.0f}".format(today_earned) }}</div>
+      <div class="label">of ₦{{ "{:,.0f}".format(daily_cap) }} daily cap</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card-sm">
+      <div class="label">Total Earned</div>
+      <div class="value" style="font-size:1.1rem">₦{{ "{:,.0f}".format(u.total_earned) }}</div>
+      <div class="label">All time</div>
+    </div>
+    <div class="card-sm">
+      <div class="label">Referrals</div>
+      <div class="value" style="font-size:1.1rem">{{ referral_count }}</div>
+      <div class="label">People you invited</div>
+    </div>
+  </div>
+
+  <!-- Daily progress bar -->
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-size:.82rem;font-weight:600">Today's Progress</span>
+      <span style="font-size:.82rem;color:var(--muted)">₦{{ "{:,.0f}".format(today_earned) }} / ₦{{ "{:,.0f}".format(daily_cap) }}</span>
+    </div>
+    <div class="quiz-progress">
+      <div class="quiz-progress-bar" style="width:{{ [((today_earned/daily_cap)*100)|int, 100]|min }}%"></div>
+    </div>
+    {% if today_earned >= daily_cap %}
+    <p style="font-size:.78rem;color:var(--gold);margin-top:8px">Daily cap reached! Come back tomorrow for more earnings.</p>
+    {% endif %}
+  </div>
+
+  <!-- Quick Actions -->
+  <h3 class="mb-4">Start Earning Now</h3>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+    <a href="/earn#spin" class="btn btn-green">🎰 Spin the Wheel</a>
+    <a href="/earn#quiz" class="btn btn-gold">🧠 Take a Quiz</a>
+    <a href="/earn#tasks" class="btn btn-outline">📋 Complete Tasks</a>
+    <a href="/referral" class="btn btn-outline">👥 Invite & Earn 10%</a>
+  </div>
+
+  <!-- Recent transactions -->
+  <h3 class="mb-4">Recent Activity</h3>
+  {% if recent %}
+  <div class="card" style="padding:0 18px">
+    <ul class="txn-list">
+      {% for t in recent %}
+      <li class="txn-item">
+        <div class="txn-icon {{ t.type }}">{{ "+" if t.type=="credit" else "-" }}</div>
+        <div class="txn-info">
+          <div class="desc">{{ t.description }}</div>
+          <div class="date">{{ t.created_at[:16] }}</div>
+        </div>
+        <div class="txn-amount {{ t.type }}">
+          {{ "+" if t.type=="credit" else "-" }}₦{{ "{:,.0f}".format(t.amount) }}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <div class="empty">No activity yet. Start earning above!</div>
+  {% endif %}
+
+  <!-- Referral quick share -->
+  <div class="card" style="margin-top:16px">
+    <h3 class="mb-2">Your Referral Link</h3>
+    <p style="font-size:.8rem;margin-bottom:12px">Share and earn 10% of what they earn — forever.</p>
+    <div class="ref-box">
+      <span class="ref-link" id="ref-link">{{ request.host_url }}register?ref={{ u.referral_code }}</span>
+      <button class="copy-btn" onclick="copyText(document.getElementById('ref-link').textContent)">Copy</button>
+    </div>
+    <a href="https://wa.me/?text={{ 'I%20am%20making%20real%20money%20on%20EarnNaija!%20Join%20free%3A%20' + request.host_url + 'register?ref=' + u.referral_code }}"
+       target="_blank" class="btn btn-outline" style="margin-top:10px;font-size:.85rem">
+      📱 Share on WhatsApp
+    </a>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Wallet — EarnNaija{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:16px">
+
+  <!-- Balance -->
+  <div class="card" style="text-align:center;background:linear-gradient(135deg,#0a2e1a,#111827);border-color:var(--green)">
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:4px">AVAILABLE BALANCE</div>
+    <div style="font-size:2.8rem;font-weight:800;color:var(--green)">₦{{ "{:,.0f}".format(u.balance) }}</div>
+    <div style="font-size:.78rem;color:var(--muted);margin-top:4px">Withdrawals processed every {{ withdrawal_day }}</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card-sm">
+      <div class="label">Total Earned</div>
+      <div class="value" style="font-size:1.2rem">₦{{ "{:,.0f}".format(u.total_earned) }}</div>
+    </div>
+    <div class="card-sm">
+      <div class="label">Min Withdrawal</div>
+      <div class="value" style="font-size:1.2rem">₦{{ "{:,}".format(min_withdrawal) }}</div>
+    </div>
+  </div>
+
+  <!-- Withdrawal Form -->
+  <div class="card" id="withdraw-section">
+    <h3 class="mb-2">Request Withdrawal</h3>
+    <p style="font-size:.82rem;margin-bottom:12px">Minimum ₦{{ "{:,}".format(min_withdrawal) }}. Processed every {{ withdrawal_day }}.</p>
+
+    {% if u.balance < min_withdrawal %}
+    <div class="safe-note mb-4" style="background:#2e1a00;border-color:#5c3800;color:var(--gold)">
+      <span>⚠️</span>
+      <span>You need at least ₦{{ "{:,}".format(min_withdrawal) }} to withdraw. Keep earning!</span>
+    </div>
+    {% endif %}
+
+    <form id="withdrawal-form">
+      <div class="form-group">
+        <label>Amount (₦)</label>
+        <input type="number" id="withdraw-amount" min="{{ min_withdrawal }}" max="{{ u.balance|int }}"
+               placeholder="Min ₦{{ '{:,}'.format(min_withdrawal) }}" step="100"
+               value="{{ u.balance|int if u.balance >= min_withdrawal else '' }}">
+      </div>
+      <div class="form-group">
+        <label>Bank</label>
+        <select id="bank-select">
+          <option value="">-- Select Bank --</option>
+          {% for code, name in banks %}
+          <option value="{{ code }}" {% if u.bank_code==code %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Account Number</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="account-number" maxlength="10" placeholder="10-digit account number"
+                 value="{{ u.account_number or '' }}" style="flex:1">
+          <button type="button" id="verify-btn" class="btn btn-outline btn-sm" style="width:auto;white-space:nowrap">Verify</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Account Name</label>
+        <input type="text" id="account-name" placeholder="Will auto-fill after verification"
+               value="{{ u.account_name or '' }}">
+      </div>
+
+      <div class="safe-note mb-4">
+        <span>🔒</span>
+        <span>We never ask for your banking PIN or OTP. We only send to verified bank accounts.</span>
+      </div>
+
+      <button type="submit" class="btn btn-green" {% if u.balance < min_withdrawal %}disabled{% endif %}>
+        Request Withdrawal
+      </button>
+    </form>
+  </div>
+
+  <!-- Withdrawal history -->
+  {% if withdrawals %}
+  <h3 class="mb-4">Withdrawal History</h3>
+  <div class="card" style="padding:0 18px">
+    {% for w in withdrawals %}
+    <div class="txn-item">
+      <div class="txn-icon debit">↑</div>
+      <div class="txn-info">
+        <div class="desc">{{ w.bank_name }} — {{ w.account_number }}</div>
+        <div class="date">{{ w.requested_at[:10] }}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="txn-amount debit">₦{{ "{:,.0f}".format(w.amount) }}</div>
+        {% if w.status == 'paid' %}
+        <span class="badge badge-green">Paid</span>
+        {% elif w.status == 'pending' %}
+        <span class="badge badge-gold">Pending</span>
+        {% else %}
+        <span class="badge badge-red">Rejected</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Transaction history -->
+  <h3 class="mb-4" style="margin-top:20px">Transaction History</h3>
+  {% if txns %}
+  <div class="card" style="padding:0 18px">
+    <ul class="txn-list">
+      {% for t in txns %}
+      <li class="txn-item">
+        <div class="txn-icon {{ t.type }}">{{ "+" if t.type=="credit" else "-" }}</div>
+        <div class="txn-info">
+          <div class="desc">{{ t.description }}</div>
+          <div class="date">{{ t.created_at[:16] }}</div>
+        </div>
+        <div class="txn-amount {{ t.type }}">
+          {{ "+" if t.type=="credit" else "-" }}₦{{ "{:,.0f}".format(t.amount) }}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <div class="empty">No transactions yet. Start earning!</div>
+  {% endif %}
+
+</div>
+{% endblock %}

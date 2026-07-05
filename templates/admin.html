@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Admin — EarnNaija{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:0 auto;padding:16px">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <h2>Admin Panel</h2>
+    <a href="/logout" class="btn btn-outline btn-sm" style="width:auto">Logout</a>
+  </div>
+
+  <!-- Stats -->
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px">
+    <div class="card-sm"><div class="label">Total Members</div><div class="value">{{ total_users }}</div></div>
+    <div class="card-sm"><div class="label">Pending Withdrawals</div><div class="value text-gold">{{ pending_w }}</div></div>
+    <div class="card-sm"><div class="label">Total Paid Out</div><div class="value text-green">₦{{ "{:,.0f}".format(total_paid) }}</div></div>
+    <div class="card-sm"><div class="label">Total User Balances</div><div class="value">₦{{ "{:,.0f}".format(total_bal) }}</div></div>
+  </div>
+
+  <!-- Pending Withdrawals -->
+  <div class="card" style="margin-bottom:20px">
+    <h3 class="mb-4">Pending Withdrawals ({{ pending|length }})</h3>
+    {% if pending %}
+    <div style="overflow-x:auto">
+      <table class="admin-table">
+        <thead><tr>
+          <th>User</th><th>Amount</th><th>Bank</th><th>Account</th><th>Name</th><th>Requested</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for w in pending %}
+        <tr>
+          <td>{{ w.full_name }}<br><span style="font-size:.72rem;color:var(--muted)">{{ w.email }}</span></td>
+          <td class="text-green fw-bold">₦{{ "{:,.0f}".format(w.amount) }}</td>
+          <td style="font-size:.82rem">{{ w.bank_name }}</td>
+          <td style="font-family:monospace;font-size:.85rem">{{ w.account_number }}</td>
+          <td style="font-size:.82rem">{{ w.account_name }}</td>
+          <td style="font-size:.75rem;color:var(--muted)">{{ w.requested_at[:10] }}</td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <form method="POST" action="/admin/withdrawal/{{ w.id }}/approve" style="display:inline">
+                <button class="btn btn-green btn-sm" style="width:auto">Pay ✓</button>
+              </form>
+              <form method="POST" action="/admin/withdrawal/{{ w.id }}/reject" style="display:inline">
+                <button class="btn btn-danger btn-sm" style="width:auto">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">No pending withdrawals.</div>
+    {% endif %}
+  </div>
+
+  <!-- Add Manual Task -->
+  <div class="card" style="margin-bottom:20px">
+    <h3 class="mb-4">Add Manual Task</h3>
+    <form method="POST" action="/admin/task/add">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label>Task Title</label>
+          <input type="text" name="title" placeholder="e.g. Follow our Instagram" required>
+        </div>
+        <div class="form-group">
+          <label>Reward (₦)</label>
+          <input type="number" name="reward" placeholder="e.g. 150" min="10" step="10" required>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category">
+            <option>Social Media</option>
+            <option>App Install</option>
+            <option>Survey</option>
+            <option>Watch Video</option>
+            <option>Registration</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Proof Type</label>
+          <select name="proof_type">
+            <option value="screenshot">Screenshot</option>
+            <option value="username">Username</option>
+            <option value="code">Code/ID</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Available Slots (0 = unlimited)</label>
+          <input type="number" name="slots" value="0" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" name="description" placeholder="Short description shown to users" required>
+      </div>
+      <div class="form-group">
+        <label>Step-by-step Instructions</label>
+        <textarea name="instructions" rows="3" placeholder="1. Go to instagram.com/ourpage&#10;2. Click Follow&#10;3. Screenshot and submit"></textarea>
+      </div>
+      <button type="submit" class="btn btn-green" style="max-width:200px">Add Task</button>
+    </form>
+  </div>
+
+  <!-- Active Tasks -->
+  {% if tasks %}
+  <div class="card" style="margin-bottom:20px">
+    <h3 class="mb-4">Active Tasks ({{ tasks|length }})</h3>
+    <div style="overflow-x:auto">
+      <table class="admin-table">
+        <thead><tr><th>Title</th><th>Category</th><th>Reward</th><th>Slots</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for t in tasks %}
+        <tr>
+          <td style="font-weight:600">{{ t.title }}</td>
+          <td><span class="badge badge-blue">{{ t.category }}</span></td>
+          <td class="text-green fw-bold">₦{{ "{:,.0f}".format(t.reward) }}</td>
+          <td style="font-size:.82rem">{{ t.slots_used }}/{{ t.slots_total if t.slots_total else "∞" }}</td>
+          <td>{% if t.is_active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-gray">Off</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Users -->
+  <div class="card">
+    <h3 class="mb-4">Recent Users ({{ users|length }})</h3>
+    <div style="overflow-x:auto">
+      <table class="admin-table">
+        <thead><tr><th>Name</th><th>Phone</th><th>Balance</th><th>Total Earned</th><th>Joined</th><th>Credit</th></tr></thead>
+        <tbody>
+        {% for user in users %}
+        <tr>
+          <td style="font-weight:600;font-size:.85rem">{{ user.full_name }}</td>
+          <td style="font-size:.82rem;color:var(--muted)">{{ user.phone }}</td>
+          <td class="text-green fw-bold">₦{{ "{:,.0f}".format(user.balance) }}</td>
+          <td style="font-size:.85rem">₦{{ "{:,.0f}".format(user.total_earned) }}</td>
+          <td style="font-size:.72rem;color:var(--muted)">{{ user.created_at[:10] }}</td>
+          <td>
+            <form method="POST" action="/admin/credit/{{ user.id }}" style="display:flex;gap:4px">
+              <input type="number" name="amount" placeholder="₦" style="width:70px;padding:4px 6px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.78rem">
+              <input type="text" name="desc" placeholder="Reason" style="width:90px;padding:4px 6px;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.78rem">
+              <button class="btn btn-gold btn-sm" style="width:auto;padding:4px 8px;font-size:.75rem">Credit</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

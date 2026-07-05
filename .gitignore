@@ -1,0 +1,22 @@
+# Database (never commit real user data)
+data/
+*.db
+*.sqlite
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+env/
+
+# Secrets (add real keys to .env on server, never commit them)
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
